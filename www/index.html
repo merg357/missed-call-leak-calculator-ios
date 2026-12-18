@@ -1,0 +1,362 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, maximum-scale=1, user-scalable=no">
+<title>Missed-Call Leak Calculator</title>
+<style>
+:root{--bg:#0b1017;--panel:#141b28;--panel2:#1a2334;--line:#26314a;--ink:#eef2f8;--mut:#93a1b5;--acc:#38bdf8;--acc2:#3ecf7a;--ok:#3ecf7a;--warn:#ffb02e;--bad:#ff5a5a;--radius:14px}
+*{box-sizing:border-box;-webkit-tap-highlight-color:transparent}
+html,body{margin:0;padding:0;background:var(--bg);color:var(--ink);font-family:system-ui,-apple-system,"Segoe UI",Roboto,sans-serif;font-size:16px;line-height:1.45}
+header{position:sticky;top:0;z-index:30;background:linear-gradient(180deg,#0d1420,#0b1017);border-bottom:1px solid var(--line);padding:12px 14px;display:flex;align-items:center;gap:10px}
+header .ttl{font-size:19px;font-weight:800;letter-spacing:.2px;flex:1;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+header .sub{font-size:12px;color:var(--mut);font-weight:600}
+#btnBack{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:8px 13px;font-size:15px;font-weight:700;display:none}
+main{padding:14px 14px 90px;max-width:760px;margin:0 auto}
+.view{display:none}.view.on{display:block}
+.card{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:14px;margin:0 0 12px}
+.card h3{margin:0 0 8px;font-size:16px}
+.mut{color:var(--mut)} .small{font-size:13px} .tiny{font-size:11.5px}
+.big{font-size:30px;font-weight:800;letter-spacing:.2px}
+button{font-family:inherit;cursor:pointer}
+.btn{background:var(--acc);color:#0b1017;border:none;border-radius:11px;padding:12px 16px;font-size:15.5px;font-weight:800;width:100%}
+.btn.acc2{background:var(--acc2);color:#0b1017}
+.btn.ghost{background:var(--panel2);color:var(--ink);border:1px solid var(--line)}
+.btn.sm{width:auto;padding:8px 13px;font-size:14px}
+.btn:disabled{opacity:.45}
+.row{display:flex;gap:8px}.row>*{flex:1}
+label{display:block;font-size:12.5px;font-weight:700;color:var(--mut);margin:10px 0 4px;text-transform:uppercase;letter-spacing:.4px}
+input,select,textarea{width:100%;background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:10px;padding:11px 12px;font-size:16px;font-family:inherit}
+textarea{min-height:84px;resize:vertical}
+input:focus,select:focus,textarea:focus{outline:2px solid var(--acc);outline-offset:0}
+.chips{display:flex;flex-wrap:wrap;gap:7px;margin:6px 0}
+.chip{background:var(--panel2);border:1px solid var(--line);color:var(--ink);border-radius:999px;padding:7px 13px;font-size:13.5px;font-weight:700}
+.chip.on{background:var(--acc);color:#0b1017;border-color:var(--acc)}
+.item{background:var(--panel);border:1px solid var(--line);border-radius:var(--radius);padding:13px 14px;margin:0 0 10px;text-align:left;width:100%;color:var(--ink)}
+.item .t{font-weight:800;font-size:16px}
+.item .d{color:var(--mut);font-size:13px;margin-top:2px}
+.badge{display:inline-block;border-radius:999px;padding:2.5px 10px;font-size:12px;font-weight:800;vertical-align:middle}
+.badge.ok{background:rgba(62,207,122,.16);color:var(--ok)}
+.badge.warn{background:rgba(255,176,46,.16);color:var(--warn)}
+.badge.bad{background:rgba(255,90,90,.16);color:var(--bad)}
+.badge.dim{background:var(--panel2);color:var(--mut)}
+table{width:100%;border-collapse:collapse;font-size:14px}
+td,th{padding:7px 6px;border-bottom:1px solid var(--line);text-align:left;vertical-align:top}
+th{color:var(--mut);font-size:12px;text-transform:uppercase;letter-spacing:.4px}
+canvas.pv{width:100%;height:auto;background:#fff;border-radius:10px;display:block}
+.kv{display:flex;justify-content:space-between;padding:6px 0;border-bottom:1px solid var(--line);font-size:14.5px}
+.kv b{text-align:right}
+.check{display:flex;gap:10px;align-items:flex-start;padding:9px 0;border-bottom:1px solid var(--line);font-size:15px}
+.check input{width:22px;height:22px;flex:none;margin:0}
+nav#tabs{position:fixed;left:0;right:0;bottom:0;background:#0d1420;border-top:1px solid var(--line);display:flex;z-index:30}
+nav#tabs button{flex:1;background:none;border:none;color:var(--mut);padding:11px 2px 13px;font-size:12.5px;font-weight:700}
+nav#tabs button.on{color:var(--acc)}
+#toast{position:fixed;left:50%;bottom:96px;transform:translateX(-50%) translateY(20px);background:#222e44;color:var(--ink);border:1px solid var(--line);padding:11px 18px;border-radius:999px;font-size:14px;font-weight:700;opacity:0;pointer-events:none;transition:.25s;z-index:99;max-width:92vw;text-align:center}
+#toast.on{opacity:1;transform:translateX(-50%) translateY(0)}
+.notice{border-left:4px solid var(--warn);background:rgba(255,176,46,.08);padding:10px 12px;border-radius:8px;font-size:13.5px;margin:10px 0}
+.good{border-left-color:var(--ok);background:rgba(62,207,122,.08)}
+a{color:var(--acc)}
+.seg{display:flex;background:var(--panel2);border:1px solid var(--line);border-radius:11px;overflow:hidden}
+.seg button{flex:1;background:none;border:none;color:var(--mut);padding:10px 4px;font-weight:800;font-size:14px}
+.seg button.on{background:var(--acc);color:#0b1017}
+</style>
+</head>
+<body>
+<header>
+  <button id="btnBack" type="button">‹ Back</button>
+  <div style="flex:1;min-width:0"><div class="ttl" id="hdrTitle">Missed-Call Leak Calculator</div><div class="sub" id="hdrSub"></div></div>
+</header>
+<main id="main">
+<div id="toast"></div>
+<script>
+"use strict";
+const SLUG = "missed-call-leak-calculator";
+const $ = id => document.getElementById(id);
+const esc = s => String(s == null ? "" : s).replace(/[&<>"']/g, c => ({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+const money = n => (n < 0 ? "-$" : "$") + Math.abs(Math.round(n)).toLocaleString("en-US");
+const money2 = n => (n < 0 ? "-$" : "$") + Math.abs(n).toLocaleString("en-US", {minimumFractionDigits: 2, maximumFractionDigits: 2});
+function toast(msg, ms) {
+  const t = $("toast"); t.textContent = msg; t.classList.add("on");
+  clearTimeout(window.__toastT); window.__toastT = setTimeout(() => t.classList.remove("on"), ms || 2400);
+}
+/* ---------- storage ---------- */
+function loadJSON(key, fallback) {
+  try { const v = localStorage.getItem(SLUG + "_" + key); return v ? JSON.parse(v) : fallback; }
+  catch (e) { return fallback; }
+}
+function saveJSON(key, val) { try { localStorage.setItem(SLUG + "_" + key, JSON.stringify(val)); } catch (e) {} }
+function uid() { return Date.now().toString(36) + Math.random().toString(36).slice(2, 7); }
+/* ---------- navigation ---------- */
+let __view = "home", __stack = [];
+window.__curView = "home";
+function show(name, push) {
+  document.querySelectorAll(".view").forEach(v => v.classList.remove("on"));
+  const el = $("view-" + name);
+  if (el) el.classList.add("on");
+  if (push && __view !== name) __stack.push(__view);
+  __view = name; window.__curView = name;
+  const sub = name !== "home";
+  $("btnBack").style.display = sub ? "block" : "none";
+  document.querySelectorAll("nav#tabs button").forEach(b => b.classList.toggle("on", b.dataset.view === name));
+  try { if (window.AndroidBridge && AndroidBridge.setSubScreen) AndroidBridge.setSubScreen(sub); } catch (e) {}
+  window.scrollTo(0, 0);
+  if (window.__onShow) window.__onShow(name);
+}
+function goBack() {
+  const prev = __stack.pop();
+  if (prev) show(prev, false); else show("home", false);
+}
+window.PRBack = goBack;
+$("btnBack").addEventListener("click", goBack);
+/* ---------- bridges (native when present; recorded for QC in a browser) ---------- */
+window.__exports = [];
+function bridgeRec(kind, name, data) { window.__exports.push({kind, name, data}); window.__lastExport = {kind, name, data}; }
+const FB = () => (window.ForgeBridge || null);
+function exportPng(canvas, name) {
+  const url = canvas.toDataURL("image/png");
+  const b64 = url.split(",")[1];
+  bridgeRec("png", name, url);
+  const fb = FB(); if (fb && fb.savePng) fb.savePng(b64, name); else toast("Saved " + name);
+}
+function shareCanvas(canvas, name, text) {
+  const url = canvas.toDataURL("image/png");
+  bridgeRec("sharePng", name, url);
+  const fb = FB(); if (fb && fb.sharePng) fb.sharePng(url.split(",")[1], name, text || "");
+}
+function exportPdfPages(canvases, name, wIn, hIn) {
+  const pages = canvases.map(c => c.toDataURL("image/png").split(",")[1]);
+  bridgeRec("pdfMulti", name, {pages: pages.length, wIn, hIn, first: canvases[0].toDataURL("image/png")});
+  const fb = FB(); if (fb && fb.savePdfMulti) fb.savePdfMulti(JSON.stringify(pages), name, wIn, hIn); else toast("Saved " + name);
+}
+function exportPdfExact(canvas, name, wIn, hIn) {
+  const url = canvas.toDataURL("image/png");
+  bridgeRec("pdfExact", name, {wIn, hIn, img: url});
+  const fb = FB(); if (fb && fb.savePdfExact) fb.savePdfExact(url.split(",")[1], name, wIn, hIn); else toast("Saved " + name);
+}
+function exportText(text, name) {
+  bridgeRec("text", name, text);
+  const fb = FB(); if (fb && fb.saveText) fb.saveText(text, name); else toast("Saved " + name);
+}
+function shareText(text, subject) {
+  bridgeRec("shareText", subject || "", text);
+  const fb = FB(); if (fb && fb.shareText) fb.shareText(text, subject || "");
+}
+function openExt(url) {
+  bridgeRec("url", url, url);
+  try { if (window.AndroidBridge && AndroidBridge.openUrl) { AndroidBridge.openUrl(url); return; } } catch (e) {}
+  window.open(url, "_blank");
+}
+window.__onForgeResult = (action, ok) => { if (!ok) toast("That export did not finish — try again"); };
+/* ---------- fleet review gate (REVIEW-GATE-STANDARD, canonical) ----------
+   Fires from a success moment only, after the 3rd completed core action,
+   at most once per 30 days, at most twice lifetime. */
+const XP_SEEN = SLUG + "_xp_sessions", XP_LAST = SLUG + "_xp_last", XP_SHOWN = SLUG + "_xp_shown", XP_COUNT = SLUG + "_xp_count";
+const XP = {
+  sessions: 0,
+  init() {
+    try { this.sessions = (parseInt(localStorage.getItem(XP_SEEN) || "0", 10) || 0) + 1; localStorage.setItem(XP_SEEN, String(this.sessions)); }
+    catch (e) { this.sessions = 2; }
+  },
+  count() { try { return parseInt(localStorage.getItem(XP_COUNT) || "0", 10) || 0; } catch (e) { return 0; } },
+  eligible() {
+    try {
+      if (this.count() < 3) return false;
+      if ((parseInt(localStorage.getItem(XP_SHOWN) || "0", 10) || 0) >= 2) return false;
+      const last = parseInt(localStorage.getItem(XP_LAST) || "0", 10) || 0;
+      if (last && Date.now() - last < 30 * 24 * 3600 * 1000) return false;
+    } catch (e) { return false; }
+    return true;
+  },
+  success() {
+    try { localStorage.setItem(XP_COUNT, String(this.count() + 1)); } catch (e) {}
+    if (!this.eligible()) return;
+    if (!(window.ReviewBridge && ReviewBridge.requestReview)) return;
+    try {
+      localStorage.setItem(XP_LAST, String(Date.now()));
+      localStorage.setItem(XP_SHOWN, String((parseInt(localStorage.getItem(XP_SHOWN) || "0", 10) || 0) + 1));
+    } catch (e) {}
+    try { ReviewBridge.requestReview(); } catch (e) {}
+  }
+};
+XP.init();
+</script>
+<section class="view" id="view-home">
+  <div class="hero">
+    <div class="k">For home-service shops · Free</div>
+    <h2>What do missed calls actually cost you?</h2>
+    <p>Run the 30-day audit: count the calls your shop missed, bucket by bucket, and this calculator turns them into an honest dollar estimate — with the conservative filters built in, so the number is one you can defend.</p>
+    <div class="row"><button class="btn acc" data-act="go-calc">Start the audit</button><button class="btn ghost" data-act="go-callyep">See CallYep — the fix</button></div>
+  </div>
+  <div id="home-summary"></div>
+  <h3 class="sec">Saved audits</h3>
+  <div id="audit-list"></div>
+  <p class="tiny">Estimates only. The calculator works from the numbers you type in — it cannot see your phone system, and no figure here is a measured loss or a promise of revenue. It works fully with no CallYep relationship at all.</p>
+</section>
+
+<section class="view" id="view-calc">
+  <h3 class="sec">Part A — 30-day missed-call audit</h3>
+  <p class="tiny">Count the last 30 days from your phone records or your best honest tally.</p>
+  <div class="grid2">
+    <label class="fld">A · Business hours, unanswered (on a job / away from the phone)<input id="a-a" type="number" min="0" step="1"></label>
+    <label class="fld">B · After hours &amp; weekends, unanswered<input id="a-b" type="number" min="0" step="1"></label>
+    <label class="fld">C · Rang while you were on another call<input id="a-c" type="number" min="0" step="1"></label>
+    <label class="fld">D · Hung up in under 20 seconds (counts HALF)<input id="a-d" type="number" min="0" step="1"></label>
+  </div>
+  <label class="fld">Peak loss windows (when the misses cluster — e.g. "weekday 7–9am, Sat mornings")<input id="a-peak" type="text"></label>
+  <h3 class="sec">Part B — Your leak in dollars</h3>
+  <div class="grid2">
+    <label class="fld">Share that were genuine job inquiries (%)<input id="a-share" type="number" min="0" max="100" step="1" value="50"></label>
+    <label class="fld">Your close rate (%)<input id="a-close" type="number" min="0" max="100" step="1" value="33"></label>
+    <label class="fld">Average ticket ($) — from invoicing, not your best job<input id="a-ticket" type="number" min="0" step="1"></label>
+    <label class="fld">Your honest average response time<input id="a-resp" type="text" placeholder="e.g. 2 hours"></label>
+  </div>
+  <div id="leak-out"></div>
+  <div class="row"><button class="btn acc" data-act="save-audit">Save this audit</button><button class="btn ghost" data-act="go-roi">Monthly ROI check →</button></div>
+  <p class="tiny">The response-time standard this worksheet is built around: substantive response in under 5 minutes, 24/7 — text-back in under 30 seconds.</p>
+</section>
+
+<section class="view" id="view-roi">
+  <h3 class="sec">Part C — Monthly ROI check</h3>
+  <p class="tiny">For shops already running an answering system: did it pay for itself this month?</p>
+  <div class="grid2">
+    <label class="fld">Jobs recovered via the system (overflow + after-hours + text-back + follow-up)<input id="c-jobs" type="number" min="0" step="1"></label>
+    <label class="fld">Average ticket ($)<input id="c-ticket" type="number" min="0" step="1"></label>
+    <label class="fld">System cost this month ($: subscription + minutes + your maintenance time)<input id="c-cost" type="number" min="0" step="1"></label>
+    <label class="fld">Callback-promise compliance (sample of 10)<input id="c-callback" type="number" min="0" max="10" step="1"></label>
+    <label class="fld">Intake quality sample (of 10 records, all mandatory fields confirmed)<input id="c-intake" type="number" min="0" max="10" step="1"></label>
+  </div>
+  <div id="roi-out"></div>
+  <button class="btn acc" data-act="calc-roi">Run the check</button>
+</section>
+
+<section class="view" id="view-compare">
+  <h3 class="sec">Part D — Quarterly comparison</h3>
+  <div id="compare-box"></div>
+  <button class="btn ghost" data-act="back">Back</button>
+</section>
+
+<section class="view" id="view-callyep">
+  <h3 class="sec">The fix we sell — stated plainly</h3>
+  <div class="card">
+    <p>This calculator is free, works fully on its own, and always will. It's published by the team behind <b>CallYep</b>, an AI front desk for home-service shops that answers the calls in buckets A, B and C — business hours overflow, after hours, and while you're on another call — and texts back the ones that hang up.</p>
+    <p>If your audit number stings, the honest next step is to hear it work: CallYep's site has a live demo line you can call — <b>(689) 223-2750</b>, it answers as a sample shop — and live booking for a walkthrough. No form inside this app, no data collected — the button just opens the site.</p>
+    <button class="btn acc" data-act="open-callyep">Open callyep.com — demo &amp; booking</button>
+  </div>
+  <button class="btn ghost" data-act="back">Back</button>
+</section>
+
+<nav id="tabs">
+  <button type="button" data-view="home" class="on">Audits</button>
+  <button type="button" data-view="calc">Calculator</button>
+  <button type="button" data-view="roi">ROI check</button>
+  <button type="button" data-view="compare">Compare</button>
+</nav>
+
+</main>
+<script>
+"use strict";
+/* Missed-Call Leak Calculator — faithful port of the CallYep course
+   worksheet (TEMPLATES/roi-worksheet.md, Lessons 1.2 + 9.2):
+   Part A: effective missed = A + B + C + 1/2 D.
+   Part B: inquiries = effective x share (default 50%);
+   jobs lost = inquiries x close rate (default 33%);
+   leak/month = jobs lost x average ticket; x12 per year.
+   Part C: recovered = jobs recovered x ticket; net = recovered - cost.
+   Part D: baseline vs latest audit comparison.
+   Estimates only — the worksheet's own framing, kept. */
+function effectiveMissed(a, b, c, d) { return a + b + c + d / 2; }
+function leakChain(inp) {
+  var eff = effectiveMissed(inp.a, inp.b, inp.c, inp.d);
+  var inquiries = eff * (inp.share / 100);
+  var jobs = inquiries * (inp.close / 100);
+  var monthly = jobs * inp.ticket;
+  return { eff: eff, inquiries: inquiries, jobs: jobs, monthly: monthly, yearly: monthly * 12 };
+}
+var audits = loadJSON("audits", null);
+if (!audits) {
+  var sampleIn = { a: 18, b: 26, c: 9, d: 14, share: 50, close: 33, ticket: 450, peak: "Weekday 7–9am, Saturday mornings", resp: "About 2 hours" };
+  var sc = leakChain(sampleIn);
+  audits = [{ id: "sample", date: "2026-12-18", label: "Sample audit (fictional shop)", input: sampleIn, eff: sc.eff, monthly: sc.monthly, yearly: sc.yearly }];
+  saveJSON("audits", audits);
+}
+function num(id) { var v = parseFloat(document.getElementById(id).value); return isNaN(v) ? 0 : v; }
+function currentInput() {
+  return { a: num("a-a"), b: num("a-b"), c: num("a-c"), d: num("a-d"), share: num("a-share"), close: num("a-close"), ticket: num("a-ticket"),
+    peak: document.getElementById("a-peak").value.trim(), resp: document.getElementById("a-resp").value.trim() };
+}
+function renderLeak() {
+  var inp = currentInput(), r = leakChain(inp);
+  document.getElementById("leak-out").innerHTML =
+    '<div class="card"><div class="statgrid">' +
+    '<div class="stat"><b>' + r.eff.toLocaleString() + '</b><span>effective missed / month (A+B+C+½D)</span></div>' +
+    '<div class="stat"><b>' + r.inquiries.toFixed(1) + '</b><span>genuine inquiries lost</span></div>' +
+    '<div class="stat"><b>' + r.jobs.toFixed(1) + '</b><span>jobs lost / month</span></div>' +
+    '<div class="stat"><b>' + money2(r.monthly) + '</b><span>estimated leak / month</span></div>' +
+    '<div class="stat"><b>' + money2(r.yearly) + '</b><span>estimated leak / year</span></div></div>' +
+    '<p class="tiny">An estimate from your numbers — not a measured loss. Change any input and the chain recomputes: buckets → inquiries → jobs → dollars.</p></div>';
+  return r;
+}
+function renderHome() {
+  var latest = audits[0];
+  document.getElementById("home-summary").innerHTML = latest ?
+    '<div class="card"><b>Latest audit — ' + esc(latest.label) + '</b><p class="tiny">' + latest.date + " · " + latest.eff + " effective missed / month · estimated leak " + money2(latest.monthly) + " / month · " + money2(latest.yearly) + " / year</p></div>" : "";
+  document.getElementById("audit-list").innerHTML = audits.map(function (a) {
+    return '<div class="card"><b>' + esc(a.label) + '</b><p class="tiny">' + a.date + " · A " + a.input.a + " · B " + a.input.b + " · C " + a.input.c + " · D " + a.input.d + " · ticket " + money2(a.input.ticket) + " · leak " + money2(a.monthly) + "/mo</p></div>";
+  }).join("");
+}
+function renderCompare() {
+  var el = document.getElementById("compare-box");
+  if (audits.length < 2) { el.innerHTML = '<div class="card"><p>Save at least two audits and the quarterly comparison appears here: your first saved audit is the baseline, the latest is this quarter.</p></div>'; return; }
+  var base = audits[audits.length - 1], cur = audits[0];
+  var dM = cur.eff - base.eff, dL = cur.monthly - base.monthly;
+  el.innerHTML = '<div class="card"><div class="statgrid">' +
+    '<div class="stat"><b>' + base.eff + " → " + cur.eff + '</b><span>missed calls / month (' + (dM >= 0 ? "+" : "") + dM + ")</span></div>" +
+    '<div class="stat"><b>' + money2(base.monthly) + " → " + money2(cur.monthly) + '</b><span>estimated leak / month (' + (dL >= 0 ? "+" : "−") + money2(Math.abs(dL)).slice(0) + ")</span></div></div>" +
+    '<p class="tiny">Baseline: ' + esc(base.label) + " (" + base.date + ") · Current: " + esc(cur.label) + " (" + cur.date + "). A falling leak with a falling miss count is the system working; a falling leak on ticket size alone is not.</p></div>";
+}
+function bindActions(root) {
+  Array.prototype.forEach.call(root.querySelectorAll("[data-act]"), function (b) {
+    if (b.__bound) return; b.__bound = true;
+    b.addEventListener("click", function () {
+      var act = b.getAttribute("data-act");
+      if (act === "back") { renderHome(); show("home"); }
+      else if (act === "go-calc") { show("calc", true); renderLeak(); }
+      else if (act === "go-roi") show("roi", true);
+      else if (act === "go-callyep") show("callyep", true);
+      else if (act === "open-callyep") { openExt("https://callyep.com/"); }
+      else if (act === "save-audit") {
+        var inp = currentInput(), r = leakChain(inp);
+        audits.unshift({ id: "a" + Date.now(), date: new Date().toISOString().slice(0, 10), label: "Audit — " + new Date().toISOString().slice(0, 10), input: inp, eff: r.eff, monthly: r.monthly, yearly: r.yearly });
+        saveJSON("audits", audits); XP.success(); renderHome(); renderCompare(); toast("Audit saved."); show("home");
+      }
+      else if (act === "calc-roi") {
+        var jobs = num("c-jobs"), ticket = num("c-ticket"), cost = num("c-cost");
+        var recovered = jobs * ticket, net = recovered - cost;
+        document.getElementById("roi-out").innerHTML =
+          '<div class="card"><div class="statgrid"><div class="stat"><b>' + money2(recovered) + '</b><span>recovered revenue</span></div>' +
+          '<div class="stat"><b>' + money2(cost) + '</b><span>system cost</span></div>' +
+          '<div class="stat"><b>' + money2(net) + '</b><span>net ROI this month</span></div></div>' +
+          '<p class="tiny">' + (net >= 0 ? "The system paid for itself this month on recovered jobs alone." : "Negative this month — check callback compliance and intake quality before blaming the system; those two samples are where recovered jobs leak away.") + "</p></div>";
+        XP.success();
+      }
+    });
+  });
+}
+["a-a", "a-b", "a-c", "a-d", "a-share", "a-close", "a-ticket"].forEach(function (id) {
+  document.getElementById(id).addEventListener("input", renderLeak);
+});
+bindActions(document);
+Array.prototype.forEach.call(document.querySelectorAll("nav#tabs button"), function (b) {
+  b.addEventListener("click", function () {
+    if (b.dataset.view === "home") renderHome();
+    if (b.dataset.view === "calc") renderLeak();
+    if (b.dataset.view === "compare") renderCompare();
+    show(b.dataset.view, true);
+  });
+});
+window.__app = { leakChain: leakChain, effectiveMissed: effectiveMissed, audits: function () { return audits; }, xpCount: function () { return XP.count(); } };
+renderHome(); show("home");
+
+</script>
+</body>
+</html>
